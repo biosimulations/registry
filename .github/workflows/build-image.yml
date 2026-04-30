@@ -18,24 +18,20 @@ jobs:
         with:
           python-version: "3.10"
 
-      - name: Install Apptainer
-        uses: eWaterCycle/setup-apptainer@v2
-        with:
-          apptainer-version: 1.3.6
-
       - name: build and push
         run: |
           set -ux
           uvx pbest containerize -t apptainer
-          apptainer build image.sif APPTAINER
+          uvx pbest containerize
           echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
           export MD5_HASH=$(md5sum APPTAINER | awk '{print $1}')
           export IMAGE_NAME=ghcr.io/biosimulations/registry_env
-          apptainer push image.sif \
-            oras://${IMAGE_NAME}:${MD5_HASH}
-          apptainer push image.sif \
-            oras://${IMAGE_NAME}:latest
+          docker buildx build --platform=linux/amd64 -f DOCKER --tag ${IMAGE_NAME}:${MD5_HASH} .
+          docker buildx build --platform=linux/amd64 -f DOCKER --tag ${IMAGE_NAME}:latest .
+          
+          docker push ${IMAGE_NAME}:${MD5_HASH}
+          docker push ${IMAGE_NAME}:latest
 
       - name: Setup tmate session
         uses: mxschmitt/action-tmate@v3
