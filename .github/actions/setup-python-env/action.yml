@@ -24,7 +24,3 @@ runs:
         version: ${{ inputs.uv-version }}
         enable-cache: "true"
         cache-suffix: ${{ matrix.python-version }}
-
-    - name: Install Python dependencies
-      run: uv sync --frozen
-      shell: bash
