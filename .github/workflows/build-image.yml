@@ -26,7 +26,7 @@ jobs:
           echo "${{ secrets.DOCKER_TOKEN }}" | docker login -u ezqvalencia --password-stdin
 
           export MD5_HASH=$(md5sum APPTAINER | awk '{print $1}')
-          export IMAGE_NAME=ghcr.io/biosimulations/registry_env
+          export IMAGE_NAME=ezqvalencia/registry_env
           docker buildx build --platform=linux/amd64 -f DOCKER --tag ${IMAGE_NAME}:${MD5_HASH} .
           docker buildx build --platform=linux/amd64 -f DOCKER --tag ${IMAGE_NAME}:latest .
           
