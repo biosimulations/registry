@@ -23,7 +23,7 @@ jobs:
           set -ux
           uvx pbest containerize -t apptainer
           uvx pbest containerize
-          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          echo "${{ secrets.DOCKER_TOKEN }}" | docker login -u ezqvalencia --password-stdin
 
           export MD5_HASH=$(md5sum APPTAINER | awk '{print $1}')
           export IMAGE_NAME=ghcr.io/biosimulations/registry_env
