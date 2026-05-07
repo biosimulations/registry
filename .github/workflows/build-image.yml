@@ -5,6 +5,10 @@ on:
       - "*"
   workflow_dispatch:
 
+env:
+  IMAGE_NAME: ezqvalencia/registry_env
+  DOCKERHUB_USERNAME: ezqvalencia
+
 jobs:
   CD:
     name: CD
@@ -18,21 +22,36 @@ jobs:
         with:
           python-version: "3.10"
 
-      - name: build and push
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Create Dockerfile and Hash
         run: |
           set -ux
           uvx pbest containerize -t apptainer
           uvx pbest containerize
-          echo "${{ secrets.DOCKER_TOKEN }}" | docker login -u ezqvalencia --password-stdin
+          echo "MD5_HASH=$(md5sum APPTAINER | awk '{print $1}')" >> $GITHUB_ENV
 
-          export MD5_HASH=$(md5sum APPTAINER | awk '{print $1}')
-          export IMAGE_NAME=ezqvalencia/registry_env
-          docker buildx build --platform=linux/amd64 -f DOCKER --tag ${IMAGE_NAME}:${MD5_HASH} .
-          docker buildx build --platform=linux/amd64 -f DOCKER --tag ${IMAGE_NAME}:latest .
-          
-          docker push ${IMAGE_NAME}:${MD5_HASH}
-          docker push ${IMAGE_NAME}:latest
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: DOCKER
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          push: 'true'
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ env.MD5_HASH }}
+            ${{ env.IMAGE_NAME }}:latest
+          # Cache layers between runs using the registry
+          cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache
+          cache-to: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache,mode=max
 
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@v3
-        if: ${{ failure() }}
